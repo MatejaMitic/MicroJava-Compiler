@@ -1,0 +1,265 @@
+package rs.ac.bg.etf.pp1;
+
+import java_cup.runtime.*;
+import org.apache.log4j.*;
+import rs.ac.bg.etf.pp1.ast.*;
+
+parser code {:
+
+	boolean errorDetected;
+
+	Logger log = Logger.getLogger(getClass());
+   
+    public void report_fatal_error(String message, Object info) throws java.lang.Exception {
+      done_parsing();
+      report_error(message, info);
+    }
+  
+    public void syntax_error(Symbol cur_token) {
+        report_error("\nSintaksna greska", cur_token);
+    }
+  
+    public void unrecovered_syntax_error(Symbol cur_token) throws java.lang.Exception {
+        report_fatal_error("Fatalna greska, parsiranje se ne moze nastaviti", cur_token);
+    }
+
+    public void report_error(String message, Object info) {
+    	StringBuilder msg = new StringBuilder(message); 
+    	if (info instanceof Symbol)
+            msg.append (" na liniji ").append(((Symbol)info).left);
+        log.error(msg.toString());
+    }
+
+:}
+
+scan with {:
+	Symbol s = this.getScanner().next_token();
+	if (s != null && s.value != null) 
+		log.info(s.toString() + " " + s.value.toString());
+	return s;
+:}
+
+terminal DOT, LENGTH, EQUALS, NEQUALS, GREATER, GREATEROE, LESS, LESSOE, PLUS, MUL, DIV, MOD, MINUS, NEW, QUESTION, INC, DEC, READ, PRINT, COLON, VOID, PROG, LBRACE, RBRACE, CONST, SEMI, ASSIGN, COMMA, LBRACKET, RBRACKET, ENUM, LPAREN, RPAREN;
+terminal String IDENT;
+terminal Integer NUMBER, BOOL;
+terminal Character CHARACTER;
+
+nonterminal Program, ProgramName, ConVarDecList, ConDecList, ConDecl, ConDeclMore, Constant, VarDecList, VarDecl, VarDeclMore, EnumDecList, EnumDecl, EnumDeclMore, MethodDeclList, MethodDecl, MethodVarDecList, FormPars, FormParsMore, FormParsBrackets;
+nonterminal Statement, StatementList, DesignatorStatement, ActParsOpt, ActPars, ActParsMore;
+nonterminal TernQ, TernColon;
+nonterminal FactorCallOpt, Assignop, Relop, Addop, UnaryExpr;
+nonterminal rs.etf.pp1.symboltable.concepts.Struct Factor, FactorBase, Mulop, MulopFactorList, Term, AddExpr, Expr, CondFact, CondFactOpt, Type;
+nonterminal rs.etf.pp1.symboltable.concepts.Obj Designator, DesignatorArrayName, MethodName;
+
+Program ::= (Program) PROG ProgramName ConVarDecList LBRACE MethodDeclList RBRACE;
+
+ProgramName ::= (ProgramName) IDENT;
+
+ConVarDecList ::= (ConVarDecList_con)  ConVarDecList ConDecList
+			      |
+			      (ConVarDecList_var)  ConVarDecList VarDecList
+			      | 
+			      (ConVarDecList_enum) ConVarDecList EnumDecList
+			      | 
+			      (ConVarDecList_e) /* epsilon */
+			      ;
+
+ConDecList ::= (ConDecList) CONST Type ConDecl ConDeclMore SEMI;
+
+ConDecl ::= (ConDecl) IDENT ASSIGN Constant;
+
+ConDeclMore ::= (ConDeclMore_comma) COMMA ConDecl ConDeclMore
+    			|
+    			(ConDeclMore_e) /* epsilon */
+    			;
+
+Constant ::= (Constant_n) NUMBER
+    		 |
+    		 (Constant_c) CHARACTER
+    		 | 
+    		 (Constant_b) BOOL
+    		 ;
+
+VarDecList ::= (VarDecList) Type VarDecl VarDeclMore SEMI;
+
+VarDecl ::= (VarDecl_var) IDENT
+    		|
+    		(VarDecl_array) IDENT LBRACKET RBRACKET
+    		|
+    		(VarDecl_error) error:e
+			{: parser.report_error("Oporavak od greske u deklaraciji globalne promenljive. Linija: " + eleft, null); :}
+   			;
+
+VarDeclMore ::= (VarDeclMore_comma) COMMA VarDecl VarDeclMore
+    			|
+    			(VarDeclMore_e) /* epsilon */
+    			;
+
+EnumDecList ::= (EnumDecList) ENUM IDENT LBRACE IDENT EnumDecl EnumDeclMore RBRACE;
+
+EnumDecl ::= (EnumDecl_c) ASSIGN NUMBER
+    		 |
+    		 (EnumDecl_e) /* epsilon */
+    		 ;
+
+EnumDeclMore ::= (EnumDeclMore_comma) COMMA IDENT EnumDecl EnumDeclMore
+    			 |
+    			 (EnumDeclMore_e) /* epsilon */
+    			 ;
+
+MethodDeclList ::= (MethodDeclList_more) MethodDeclList MethodDecl
+    			   |
+    			   (MethodDeclList_e) /* epsilon */
+    			   ;
+
+MethodDecl ::= (MethodDecl) VOID MethodName LPAREN FormPars RPAREN MethodVarDecList LBRACE StatementList RBRACE;
+
+MethodName ::= (MethodName) IDENT;
+
+MethodVarDecList ::= (MethodVarDecList_var) MethodVarDecList VarDecList
+    				 |
+    				 (MethodVarDecList_e) /* epsilon */
+    				 ;
+
+FormPars ::= (FormPars_type) Type IDENT FormParsBrackets FormParsMore
+    		 |
+    		 (FormPars_e) /* epsilon */
+    		 ;
+
+FormParsMore ::= (FormParsMore_comma) COMMA Type IDENT FormParsBrackets FormParsMore
+    			 |
+    			 (FormParsMore_e) /* epsilon */
+    			 ;
+
+FormParsBrackets ::= (FormParsBrackets_b) LBRACKET RBRACKET
+    				 |
+    				 (FormParsBrackets_e) /* epsilon */
+    				 ;
+
+Type ::= (Type) IDENT;
+
+Statement ::= (Statement_design) DesignatorStatement SEMI
+			  | 
+			  (Statement_read) READ LPAREN Designator RPAREN SEMI
+			  | 
+			  (Statement_print1) PRINT LPAREN Expr RPAREN SEMI
+			  | 
+			  (Statement_print2) PRINT LPAREN Expr COMMA NUMBER RPAREN SEMI
+			  ;
+
+StatementList ::= (StatementList_more) Statement StatementList
+				  | 
+				  (StatementList_e) /* epsilon */
+				  ;
+
+DesignatorStatement ::= (DesignatorStatement_assign) Designator Assignop Expr
+					    | 
+					    (DesignatorStatement_inc) Designator INC
+					    | 
+					    (DesignatorStatement_dec) Designator DEC
+						|
+					    (DesignatorStatement_error) error:e
+						{: parser.report_error("Oporavak od greske u iskazu dodele. Linija: " + eleft, null); :}
+					    ;
+
+Assignop ::= (Assignop) ASSIGN;
+
+ActParsOpt ::= (ActParsOpt_a) ActPars
+    		   | (ActParsOpt_e) /* epsilon */
+    	       ;
+
+ActPars ::= (ActPars) Expr ActParsMore;
+
+ActParsMore ::= (ActParsMore_comma) COMMA Expr ActParsMore
+    			| 
+    			(ActParsMore_e) /* epsilon */
+    			;
+
+Expr ::= (Expr_add) AddExpr
+    	 |
+    	 (Expr_tern) CondFact TernQ Expr TernColon Expr
+    	 ;
+    
+TernQ ::= (TernQ) QUESTION;
+
+TernColon ::= (TernColon) COLON;
+    
+AddExpr ::= (AddExpr_more) AddExpr Addop Term 
+    		| 
+    		(AddExpr_one) Term
+    		;
+
+CondFact ::= (CondFact_expr) AddExpr CondFactOpt;
+
+CondFactOpt ::= (CondFactOpt_rel) Relop AddExpr
+    			| 
+    			(CondFactOpt_e) /* epsilon */
+    			;
+
+Term ::= (Term) MulopFactorList;
+
+MulopFactorList ::= (MulopFactorList_mul) MulopFactorList Mulop Factor
+					|
+					(MulopFactorList_factor) Factor
+					;
+
+Factor ::= (Factor) UnaryExpr FactorBase;
+
+UnaryExpr ::= (UnaryExpr_minus) MINUS 
+    		  |
+      		  (UnaryExpr_base)   /* epsilon */
+    		  ;
+
+FactorBase ::= (FactorBase_design) Designator FactorCallOpt
+			   |
+			   (FactorBase_num)    NUMBER
+			   |
+		       (FactorBase_char)   CHARACTER
+	   	       |
+			   (FactorBase_bool)   BOOL
+			   |
+			   (FactorBase_paren)  LPAREN Expr RPAREN
+			   |
+			   (FactorBase_new)    NEW Type LBRACKET Expr RBRACKET
+			   ;
+
+FactorCallOpt ::= (FactorCallOpt_call) LPAREN ActParsOpt RPAREN
+    			  |
+      			  (FactorCallOpt_e) /* epsilon */
+    			  ;
+
+Designator ::= (Designator_var) IDENT
+			   |
+			   (Designator_elem) DesignatorArrayName LBRACKET Expr RBRACKET
+			   |
+			   (Designator_dot) IDENT DOT IDENT
+			   |
+			   (Designator_len) IDENT DOT LENGTH
+			   ;
+
+DesignatorArrayName ::= (DesignatorArrayName) IDENT;
+
+Relop ::= (Relop_eq)  EQUALS
+		  | 
+		  (Relop_neq) NEQUALS
+		  | 
+		  (Relop_gt)  GREATER
+		  | 
+		  (Relop_ge)  GREATEROE
+		  | 
+		  (Relop_lt)  LESS
+		  | 
+		  (Relop_le)  LESSOE
+		  ;
+
+Addop ::= (Addop_plus)  PLUS
+    	  | 
+    	  (Addop_minus) MINUS
+    	  ;
+
+Mulop ::= (Mulop_mul) MUL
+    	  | 
+    	  (Mulop_div) DIV
+    	  | 
+    	  (Mulop_mod) MOD
+    	  ;

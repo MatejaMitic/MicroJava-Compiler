@@ -1,0 +1,10 @@
+program testRecovery
+
+ int a, , b, c;   
+{
+  void main() {
+    b = 10 +;
+    c = 20;
+    print(b, 0);
+    print(c, 0);
+  }

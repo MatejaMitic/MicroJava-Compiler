@@ -1,0 +1,56 @@
+program Keske
+
+const int pi = 3, g = 11;
+
+char x, y[];
+
+char ni;
+
+{
+
+	void maiN() int a, b[]; int x[], y; char eol; {
+		
+		//a = b; //error
+		//a = 3 + b; //error
+		//a = 3 + b*2; //error
+		//a = 3 + b[2]*2; //ok
+		
+		//g = 3; //error
+		//a = 3; //ok
+		//x = new int[5]; // !!!!!! nece da radi
+		//x[2] = a; //ok
+		//x = a; //error
+		//x[3] = x[4];//ok
+		//x = null; //ok
+		
+		//x++; //error
+		//x[2]--; //ok
+		//pi--; //erorr
+		//a++; //ok
+		//eol++; //error
+		
+		//read(a); //ok
+		//read(eol); //ok
+		//read(x); //error
+		//read(x[2]); //ok
+		
+		//print(1);
+		//print(a);
+		//print(eol);
+		//print(false);
+		
+		//print(x); //error
+		//print(x[2]);
+		
+		//print(1, 4);
+		//print(a, 4);
+		//print(eol, 4);
+		//print(false, 4);
+		
+		//x[1]++;
+		//x[2]--;
+		//y = x[3] + x[4] / x[5];
+	}
+
+
+}

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="MJCompiler" basedir=".">
+
+	<target name="delete">
+	    <delete dir="bin" quiet="true"/>
+
+	    <delete>
+	        <fileset dir="src/rs/ac/bg/etf/pp1">
+	            <include name="MJLexer.java"/>
+	            <include name="MJParser.java"/>
+	            <include name="sym.java"/>
+	            <include name="ast/**/*.java"/>
+	        </fileset>
+	    </delete>
+	</target>
+
+	
+	<target name="lexerGen" depends="delete">
+		<java jar="lib/JFlex.jar" fork="true">
+	    	<arg value="-d"/>
+	    	<arg value="./src/rs/ac/bg/etf/pp1"/>
+	    	<arg value="spec/mjlexer.lex"/>
+		</java>
+	</target>
+	
+	<target name="parserGen" depends="lexerGen">
+		<java jar="lib/cup_v10k.jar" fork="true">
+			<arg value="-destdir"/>
+			<arg value="src/rs/ac/bg/etf/pp1"/>
+			<arg value="-ast"/>
+			<arg value="src.rs.ac.bg.etf.pp1.ast"/>
+			<arg value="-parser"/>
+			<arg value="MJParser"/>
+			<!--arg value="-dump_states"/-->
+			<arg value="-buildtree"/>
+			<arg value="spec/mjparser.cup"/>
+		</java>
+	</target>
+	
+	<target name="repackage" depends="parserGen">
+		<!-- Replaces all of the references to the old package name in files in the "src" directory -->
+		<replace dir="src/rs/ac/bg/etf/pp1" value="rs.ac.bg.etf.pp1.ast" token="src.rs.ac.bg.etf.pp1.ast" summary="true"/>
+
+	</target>
+
+	<target name="compile" depends="repackage">
+	    <mkdir dir="bin"/>
+	    <javac srcdir="src" destdir="bin" includeantruntime="false" debug="true">
+	        <classpath>
+	            <fileset dir="lib">
+	                <include name="*.jar"/>
+	            </fileset>
+	        </classpath>
+	    </javac>
+	</target>
+	
+	<target name="disasm">
+	    <java classname="rs.etf.pp1.mj.runtime.disasm">
+	        <arg value="test/program.obj"/>
+	        <classpath>
+	            <pathelement location="lib/mj-runtime-1.1.jar"/>
+	        </classpath>
+	    </java>
+	</target>
+
+
+	<target name="debugObj" depends="disasm">
+	    <java classname="rs.etf.pp1.mj.runtime.Run" input="test/inputs.txt">
+	        <arg value="test/program.obj"/>
+	        <arg value="-debug"/>
+	        <classpath>
+	            <pathelement location="lib/mj-runtime-1.1.jar"/>
+	        </classpath>
+	    </java>
+	</target>
+	
+	<target name="runObj" depends="debugObj">
+	    <java classname="rs.etf.pp1.mj.runtime.Run" input="test/inputs.txt">
+	        <arg value="test/program.obj"/>
+	        <classpath>
+	            <pathelement location="lib/mj-runtime-1.1.jar"/>
+	        </classpath>
+	    </java>
+	</target>
+
+</project>
