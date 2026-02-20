@@ -1,6 +1,6 @@
 # 🚀 MicroJava Compiler
 
-A complete compiler for the MicroJava programming language, developed as part of the Programming Languages and Compilers (PP1) course at the Faculty of Electrical Engineering.
+A complete compiler for the MicroJava programming language
 
 This project implements the entire compilation pipeline — from lexical analysis to bytecode generation for the MicroJava Virtual Machine.
 
